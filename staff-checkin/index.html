@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>เช็คอินพนักงาน — โรงแรมนาวิน ดอนเมือง</title>
+  <title>เช็คอินพนักงาน</title>
   <style>
     :root {
       --bg: #f4f6f8;
@@ -113,7 +113,7 @@
 <body>
   <div class="wrap">
     <h1>🏨 เช็คอินพนักงาน</h1>
-    <div class="subtitle">โรงแรมนาวิน ดอนเมือง</div>
+    <div class="subtitle" id="hotel-name">&nbsp;</div>
     <div id="content" class="loading">กำลังโหลด...</div>
     <footer id="today-footer"></footer>
   </div>
@@ -123,6 +123,11 @@
       reception_day: "reception กะเช้า",
       reception_night: "reception กะดึก",
       housekeeping: "แม่บ้าน",
+      reception: "reception",
+    };
+    const PROPERTY_LABEL = {
+      donmueang: "โรงแรมนาวิน ดอนเมือง",
+      pattaya: "The Nawin Pattaya",
     };
 
     const API_BASE = "https://hkglavlxhdtoawjfptah.supabase.co/functions/v1/public-hotel-checkin";
@@ -155,6 +160,9 @@
           content.innerHTML = `<div class="error-box">ลิงก์นี้ใช้ไม่ได้แล้ว: ${data.error || "unknown error"} — ติดต่อบอสตองเพื่อขอลิงก์ใหม่</div>`;
           return;
         }
+        const hotel = PROPERTY_LABEL[data.staff.property] || PROPERTY_LABEL.donmueang;
+        document.getElementById("hotel-name").textContent = hotel;
+        document.title = `เช็คอินพนักงาน — ${hotel}`;
         renderMe(data.staff, token, data.open_shift);
         document.getElementById("today-footer").textContent = todayThai();
       } catch (err) {

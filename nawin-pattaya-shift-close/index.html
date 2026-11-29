@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>ปิดกะ — The Nawin Pattaya</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --ink: #17202a;
+      --muted: #687386;
+      --line: #dfe5ec;
+      --brand: #136f63;
+      --brand-dark: #0d5148;
+      --warn: #b45309;
+      --warn-bg: #fef3e2;
+      --ok-bg: #e8f5f0;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      padding: 20px 16px 60px;
+    }
+    .wrap { max-width: 520px; margin: 0 auto; }
+    h1 { font-size: 20px; text-align: center; margin: 12px 0 4px; }
+    .subtitle { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 { font-size: 15px; margin: 0 0 4px; }
+    .card .hint { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .who { font-size: 16px; font-weight: 600; }
+    .who small { color: var(--muted); font-weight: 400; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .field { margin-top: 10px; }
+    .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+    input[type="number"], input[type="date"], input[type="text"], textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+    textarea { resize: vertical; min-height: 44px; }
+    .calc {
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--bg);
+      font-size: 14px;
+      line-height: 1.8;
+      margin-top: 10px;
+    }
+    .calc .row { display: flex; justify-content: space-between; }
+    .calc .total { font-weight: 700; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+    .diff { margin-top: 10px; border-radius: 12px; padding: 12px 14px; font-weight: 700; text-align: center; }
+    .diff.ok { background: var(--ok-bg); color: var(--brand-dark); }
+    .diff.over { background: var(--warn-bg); color: var(--warn); }
+    .diff.short { background: var(--bad-bg); color: var(--bad); }
+    .diff.none { background: var(--bg); color: var(--muted); font-weight: 400; }
+    .submit-btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 16px 8px;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      background: var(--brand);
+      color: #fff;
+      cursor: pointer;
+    }
+    .submit-btn:disabled { opacity: 0.5; cursor: default; }
+    .status-line { margin-top: 10px; font-size: 14px; min-height: 18px; text-align: center; }
+    .status-ok { color: var(--brand-dark); }
+    .status-err { color: var(--bad); }
+    .error-box { background: var(--bad-bg); color: #991b1b; border-radius: 12px; padding: 16px; text-align: center; font-size: 14px; }
+    .loading { text-align: center; color: var(--muted); padding: 40px 0; font-size: 14px; }
+    .hist-item { border-top: 1px solid var(--line); padding: 10px 0; font-size: 13px; line-height: 1.6; }
+    .hist-item:first-of-type { border-top: none; }
+    .hist-head { display: flex; justify-content: space-between; font-weight: 600; font-size: 14px; }
+    .tag { display: inline-block; border-radius: 6px; padding: 0 6px; font-size: 12px; font-weight: 600; }
+    .tag.ok { background: var(--ok-bg); color: var(--brand-dark); }
+    .tag.over { background: var(--warn-bg); color: var(--warn); }
+    .tag.short { background: var(--bad-bg); color: var(--bad); }
+    .muted { color: var(--muted); }
+    .links { text-align: center; font-size: 13px; margin-top: 6px; }
+    .links a { color: var(--brand); }
+    dialog { border: none; border-radius: 16px; padding: 18px; width: min(92vw, 440px); }
+    dialog::backdrop { background: rgba(0,0,0,0.4); }
+    dialog h3 { margin: 0 0 8px; font-size: 17px; }
+    .dlg-btns { display: flex; gap: 10px; margin-top: 14px; }
+    .dlg-btns button { flex: 1; border: none; border-radius: 10px; padding: 13px; font-size: 15px; font-family: inherit; font-weight: 600; cursor: pointer; }
+    .btn-cancel { background: var(--bg); color: var(--ink); }
+    .btn-ok { background: var(--brand); color: #fff; }
+    footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🧾 ปิดกะ Reception</h1>
+    <div class="subtitle">The Nawin Pattaya</div>
+    <div id="content" class="loading">กำลังโหลด...</div>
+    <footer id="today-footer"></footer>
+  </div>
+
+  <dialog id="confirm-dlg">
+    <h3>ยืนยันปิดกะ</h3>
+    <div id="confirm-body" class="calc"></div>
+    <div class="dlg-btns">
+      <button class="btn-cancel" id="dlg-cancel">กลับไปแก้</button>
+      <button class="btn-ok" id="dlg-ok">ยืนยัน บันทึก</button>
+    </div>
+  </dialog>
+
+  <script>
+    const API = "https://hkglavlxhdtoawjfptah.supabase.co/functions/v1/public-nawin-pattaya-shift-close";
+    const token = new URLSearchParams(location.search).get("k") || "";
+    const content = document.getElementById("content");
+
+    const baht = (n) => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const num = (id) => {
+      const v = document.getElementById(id).value;
+      return v === "" ? 0 : Number(v);
+    };
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function bkkNow() {
+      return new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Bangkok" }));
+    }
+    function ymd(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    // A 12:00–24:00 shift is usually closed just after midnight — before 06:00
+    // default the shift date to yesterday.
+    function defaultShiftDate() {
+      const n = bkkNow();
+      if (n.getHours() < 6) n.setDate(n.getDate() - 1);
+      return ymd(n);
+    }
+    function thaiDate(s) {
+      return new Date(s + "T00:00:00").toLocaleDateString("th-TH-u-ca-buddhist", { day: "numeric", month: "short", year: "2-digit" });
+    }
+    function moneyInput(id, label, placeholder = "0") {
+      return `<div class="field"><label for="${id}">${label}</label><input type="number" inputmode="decimal" min="0" step="any" id="${id}" placeholder="${placeholder}"></div>`;
+    }
+    function countInput(id, label) {
+      return `<div class="field"><label for="${id}">${label}</label><input type="number" inputmode="numeric" min="0" step="1" id="${id}" placeholder="-"></div>`;
+    }
+
+    async function load() {
+      if (!token) {
+        content.innerHTML = '<div class="error-box">ลิงก์นี้ไม่ถูกต้อง (ไม่มีรหัสเข้าใช้งาน) กรุณาใช้ลิงก์ที่ได้รับมาโดยตรง</div>';
+        return;
+      }
+      try {
+        const res = await fetch(`${API}?k=${encodeURIComponent(token)}`);
+        const data = await res.json();
+        if (!data.success) {
+          content.innerHTML = `<div class="error-box">ลิงก์นี้ใช้ไม่ได้: ${esc(data.error)} — ติดต่อบอสตองเพื่อขอลิงก์ใหม่</div>`;
+          return;
+        }
+        render(data);
+      } catch (err) {
+        content.innerHTML = `<div class="error-box">เกิดข้อผิดพลาด: ${esc(err.message)}</div>`;
+      }
+      document.getElementById("today-footer").textContent = bkkNow().toLocaleDateString("th-TH-u-ca-buddhist", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    }
+
+    function render(data) {
+      const s = data.staff;
+      const shift = s.shift_start_time ? `กะ ${s.shift_start_time.slice(0, 5)}–${(s.shift_end_time || "").slice(0, 5)}` : "";
+      content.className = "";
+      content.innerHTML = `
+        <div class="card">
+          <div class="who">${esc(s.name)} <small>${shift}</small></div>
+          <div class="field"><label for="shift_date">วันที่ของกะ (ปิดกะหลังเที่ยงคืน ระบบเลือกเมื่อวานให้อัตโนมัติ)</label><input type="date" id="shift_date"></div>
+          <div class="links"><a href="/staff-checkin/?k=${encodeURIComponent(token)}">⏰ ไปหน้าลงเวลาเข้า-ออกงาน</a></div>
+        </div>
+
+        <div class="card">
+          <h2>1. ค่าห้องที่รับในกะนี้</h2>
+          <div class="hint">เฉพาะเงินที่ลูกค้าจ่ายที่เคาน์เตอร์ (Walk-in / จ่ายหน้าโรงแรม) — OTA ที่ตัดบัตรผ่านเว็บไม่ต้องกรอก</div>
+          <div class="grid3">
+            ${moneyInput("cash_room", "เงินสด")}
+            ${moneyInput("transfer_room", "โอน / QR")}
+            ${moneyInput("card_room", "บัตรเครดิต")}
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. รายได้อื่น</h2>
+          <div class="hint">ค่าปรับ, กุญแจ/คีย์การ์ดหาย, ซักรีด, ขายของ ฯลฯ</div>
+          <div class="grid">
+            ${moneyInput("other_cash", "เงินสด")}
+            ${moneyInput("other_transfer", "โอน / QR")}
+          </div>
+          <div class="field"><label for="other_note">รายละเอียด</label><input type="text" id="other_note" placeholder="เช่น ห้อง 305 คีย์การ์ดหาย 200"></div>
+        </div>
+
+        <div class="card">
+          <h2>3. เงินมัดจำ (เงินสด)</h2>
+          <div class="grid">
+            ${moneyInput("deposit_in", "รับมัดจำเข้า")}
+            ${moneyInput("deposit_out", "คืนมัดจำออก")}
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>4. จ่ายเงินสดออกจากลิ้นชัก</h2>
+          ${moneyInput("cash_expense", "จำนวนเงินที่จ่าย")}
+          <div class="field"><label for="cash_expense_note">จ่ายค่าอะไร (เก็บบิล/ใบเสร็จไว้ด้วย)</label><input type="text" id="cash_expense_note" placeholder="เช่น ซื้อน้ำดื่ม 120, ค่าแก๊ส 380"></div>
+        </div>
+
+        <div class="card">
+          <h2>5. นับเงินสดในลิ้นชัก</h2>
+          ${moneyInput("opening_float", "เงินทอนตั้งต้นตอนรับกะ")}
+          <div class="calc" id="calc"></div>
+          ${moneyInput("cash_counted", "💵 เงินสดนับได้จริงตอนนี้ (บังคับกรอก)", "นับแล้วกรอก")}
+          <div class="diff none" id="diff">กรอกเงินที่นับได้ เพื่อเทียบกับยอดที่ควรมี</div>
+          <div class="grid">
+            ${moneyInput("cash_remitted", "นำส่งเจ้าของ / ฝากเข้าบัญชี")}
+            <div class="field"><label>เหลือในลิ้นชักให้กะถัดไป</label><input type="text" id="cash_left" disabled></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>6. ส่งกะ</h2>
+          <div class="grid3">
+            ${countInput("rooms_occupied", "ห้องมีแขกคืนนี้")}
+            ${countInput("checkins", "เช็คอินในกะ")}
+            ${countInput("checkouts", "เช็คเอาท์ในกะ")}
+          </div>
+          <div class="field"><label for="handover_to">ส่งกะให้ใคร</label><input type="text" id="handover_to" placeholder="ชื่อคนรับกะ"></div>
+          <div class="field"><label for="handover_note">เรื่องที่กะถัดไปต้องรู้</label><textarea id="handover_note" placeholder="เช่น ห้อง 207 แอร์ไม่เย็น แจ้งช่างแล้ว / แขกห้อง 402 ขอเช็คเอาท์ 14:00"></textarea></div>
+        </div>
+
+        <button class="submit-btn" id="submit">✅ ตรวจสอบแล้ว ปิดกะ</button>
+        <div class="status-line" id="status"></div>
+
+        <div class="card" style="margin-top:18px">
+          <h2>ปิดกะล่าสุด</h2>
+          <div id="history"></div>
+        </div>
+      `;
+
+      document.getElementById("shift_date").value = defaultShiftDate();
+      document.getElementById("shift_date").max = ymd(bkkNow());
+      const fl = document.getElementById("opening_float");
+      if (data.suggested_float > 0) fl.value = data.suggested_float;
+
+      content.querySelectorAll("input").forEach((el) => el.addEventListener("input", recalc));
+      recalc();
+      renderHistory(data.recent);
+      document.getElementById("submit").addEventListener("click", openConfirm);
+    }
+
+    function expected() {
+      return num("opening_float") + num("cash_room") + num("other_cash") + num("deposit_in") - num("deposit_out") - num("cash_expense");
+    }
+
+    function recalc() {
+      const exp = expected();
+      document.getElementById("calc").innerHTML = `
+        <div class="row"><span>เงินทอนตั้งต้น</span><span>${baht(num("opening_float"))}</span></div>
+        <div class="row"><span>+ ค่าห้องเงินสด</span><span>${baht(num("cash_room"))}</span></div>
+        <div class="row"><span>+ รายได้อื่นเงินสด</span><span>${baht(num("other_cash"))}</span></div>
+        <div class="row"><span>+ รับมัดจำ</span><span>${baht(num("deposit_in"))}</span></div>
+        <div class="row"><span>− คืนมัดจำ</span><span>${baht(num("deposit_out"))}</span></div>
+        <div class="row"><span>− จ่ายออกจากลิ้นชัก</span><span>${baht(num("cash_expense"))}</span></div>
+        <div class="row total"><span>เงินสดที่ควรมีในลิ้นชัก</span><span>${baht(exp)} ฿</span></div>`;
+      const diffEl = document.getElementById("diff");
+      const countedRaw = document.getElementById("cash_counted").value;
+      if (countedRaw === "") {
+        diffEl.className = "diff none";
+        diffEl.textContent = "กรอกเงินที่นับได้ เพื่อเทียบกับยอดที่ควรมี";
+      } else {
+        const d = Math.round((Number(countedRaw) - exp) * 100) / 100;
+        if (d === 0) { diffEl.className = "diff ok"; diffEl.textContent = "✅ เงินตรง"; }
+        else if (d > 0) { diffEl.className = "diff over"; diffEl.textContent = `⚠️ เงินเกิน ${baht(d)} บาท — ตรวจว่าลืมกรอกรายการไหม`; }
+        else { diffEl.className = "diff short"; diffEl.textContent = `❌ เงินขาด ${baht(-d)} บาท — นับใหม่อีกครั้ง ถ้ายังขาดให้เขียนเหตุผลในหมายเหตุ`; }
+      }
+      const left = (countedRaw === "" ? 0 : Number(countedRaw)) - num("cash_remitted");
+      document.getElementById("cash_left").value = countedRaw === "" ? "" : `${baht(left)} บาท`;
+    }
+
+    function collect() {
+      const ids = ["cash_room", "transfer_room", "card_room", "other_cash", "other_transfer", "deposit_in", "deposit_out", "cash_expense", "opening_float", "cash_counted", "cash_remitted", "rooms_occupied", "checkins", "checkouts", "other_note", "cash_expense_note", "handover_to", "handover_note", "shift_date"];
+      const body = { k: token };
+      ids.forEach((id) => { body[id] = document.getElementById(id).value.trim(); });
+      return body;
+    }
+
+    function setStatus(msg, ok) {
+      const st = document.getElementById("status");
+      st.textContent = msg;
+      st.className = "status-line " + (ok === true ? "status-ok" : ok === false ? "status-err" : "");
+    }
+
+    function openConfirm() {
+      const b = collect();
+      if (b.cash_counted === "") { setStatus("กรุณานับเงินสดในลิ้นชัก แล้วกรอกช่อง 'เงินสดนับได้จริง'", false); document.getElementById("cash_counted").focus(); return; }
+      if (num("cash_expense") > 0 && !b.cash_expense_note) { setStatus("มีจ่ายเงินออกจากลิ้นชัก กรุณาระบุว่าจ่ายค่าอะไร", false); document.getElementById("cash_expense_note").focus(); return; }
+      if (num("cash_remitted") > num("cash_counted")) { setStatus("เงินที่นำส่งมากกว่าเงินที่นับได้", false); return; }
+      const d = Math.round((num("cash_counted") - expected()) * 100) / 100;
+      if (d < 0 && !b.handover_note) { setStatus("เงินขาด กรุณาเขียนเหตุผลในช่อง 'เรื่องที่กะถัดไปต้องรู้' ก่อนปิดกะ", false); document.getElementById("handover_note").focus(); return; }
+      const roomTotal = num("cash_room") + num("transfer_room") + num("card_room");
+      document.getElementById("confirm-body").innerHTML = `
+        <div class="row"><span>วันที่กะ</span><span>${thaiDate(b.shift_date)}</span></div>
+        <div class="row"><span>ค่าห้องรวม</span><span>${baht(roomTotal)} ฿</span></div>
+        <div class="row muted"><span>&nbsp;สด / โอน / บัตร</span><span>${baht(num("cash_room"))} / ${baht(num("transfer_room"))} / ${baht(num("card_room"))}</span></div>
+        <div class="row"><span>รายได้อื่น</span><span>${baht(num("other_cash") + num("other_transfer"))} ฿</span></div>
+        <div class="row"><span>จ่ายออกจากลิ้นชัก</span><span>${baht(num("cash_expense"))} ฿</span></div>
+        <div class="row total"><span>เงินสดนับได้ / ควรมี</span><span>${baht(num("cash_counted"))} / ${baht(expected())}</span></div>
+        <div class="row"><span>ผลต่าง</span><span>${d === 0 ? "ตรง ✅" : (d > 0 ? "+" : "") + baht(d)}</span></div>
+        <div class="row"><span>นำส่ง / เหลือลิ้นชัก</span><span>${baht(num("cash_remitted"))} / ${baht(num("cash_counted") - num("cash_remitted"))}</span></div>`;
+      document.getElementById("confirm-dlg").showModal();
+    }
+
+    document.getElementById("dlg-cancel").addEventListener("click", () => document.getElementById("confirm-dlg").close());
+    document.getElementById("dlg-ok").addEventListener("click", async () => {
+      const dlg = document.getElementById("confirm-dlg");
+      const okBtn = document.getElementById("dlg-ok");
+      okBtn.disabled = true;
+      setStatus("กำลังบันทึก...");
+      try {
+        const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(collect()) });
+        const data = await res.json();
+        dlg.close();
+        if (data.success) {
+          setStatus(`บันทึกปิดกะแล้ว ✅ เวลา ${bkkNow().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}`, true);
+          document.getElementById("submit").disabled = true;
+          const r = await fetch(`${API}?k=${encodeURIComponent(token)}`).then((x) => x.json()).catch(() => null);
+          if (r && r.success) renderHistory(r.recent);
+          window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+        } else {
+          setStatus(`บันทึกไม่สำเร็จ: ${data.error || "unknown error"}`, false);
+        }
+      } catch (err) {
+        dlg.close();
+        setStatus(`เกิดข้อผิดพลาด: ${err.message}`, false);
+      } finally {
+        okBtn.disabled = false;
+      }
+    });
+
+    function renderHistory(rows) {
+      const el = document.getElementById("history");
+      if (!rows || !rows.length) { el.innerHTML = '<div class="muted" style="font-size:13px">ยังไม่มีการปิดกะ</div>'; return; }
+      el.innerHTML = rows.map((r) => {
+        const d = Number(r.cash_diff);
+        const tag = d === 0 ? '<span class="tag ok">เงินตรง</span>' : d > 0 ? `<span class="tag over">เกิน ${baht(d)}</span>` : `<span class="tag short">ขาด ${baht(-d)}</span>`;
+        const room = Number(r.cash_room) + Number(r.transfer_room) + Number(r.card_room);
+        const at = new Date(r.created_at).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        return `<div class="hist-item">
+          <div class="hist-head"><span>${thaiDate(r.shift_date)} · ${esc(r.hotel_staff?.name || "")}</span>${tag}</div>
+          <div>ค่าห้อง ${baht(room)} (สด ${baht(r.cash_room)} · โอน ${baht(r.transfer_room)} · บัตร ${baht(r.card_room)})${Number(r.other_cash) + Number(r.other_transfer) ? ` · อื่นๆ ${baht(Number(r.other_cash) + Number(r.other_transfer))}` : ""}</div>
+          <div class="muted">นับได้ ${baht(r.cash_counted)} · นำส่ง ${baht(r.cash_remitted)} · เหลือลิ้นชัก ${baht(r.cash_left)} · บันทึก ${at}${r.is_backdated ? " (ย้อนหลัง)" : ""}</div>
+          ${r.handover_note ? `<div>📝 ${esc(r.handover_note)}</div>` : ""}
+        </div>`;
+      }).join("");
+    }
+
+    load();
+  </script>
+</body>
+</html>
