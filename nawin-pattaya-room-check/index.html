@@ -74,6 +74,17 @@
   .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
   .btn:disabled { opacity: .6; }
   .legend { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .phs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+  .ph { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #eee; }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+  .ph .x { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; line-height: 22px; padding: 0; cursor: pointer; }
+  .ph.busy { display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); }
+  .addph { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px; border: 1px dashed #b8b8b8; border-radius: 8px; font-size: 13px; color: var(--accent); cursor: pointer; background: var(--card); }
+  .addph input { display: none; }
+  .viewer { position: fixed; inset: 0; background: rgba(0,0,0,.9); display: none; align-items: center; justify-content: center; z-index: 20; }
+  .viewer.show { display: flex; }
+  .viewer img { max-width: 96vw; max-height: 90vh; border-radius: 6px; }
+  .viewer .cap { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; color: #ddd; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -88,10 +99,11 @@
   </div>
   <div class="tabs" id="tabs"></div>
   <div class="grid" id="grid"><div class="loading">กำลังโหลด…</div></div>
-  <div class="legend">✓ ดี · ✗ เสีย/มีปัญหา (ต้องเขียนว่าเป็นอะไร) · ไม่มี = ห้องนี้ไม่มีของชิ้นนี้ · ห้องจะ "พร้อมขาย" เมื่อตรวจครบทุกข้อและไม่มี ❌</div>
+  <div class="legend">✓ ดี · ✗ เสีย/มีปัญหา (ต้องเขียนว่าเป็นอะไร) · ไม่มี = ห้องนี้ไม่มีของชิ้นนี้ · ห้องจะ "พร้อมขาย" เมื่อตรวจครบทุกข้อและไม่มี ❌ · 📷 แนบรูปได้ทุกข้อ (สูงสุด 6 รูป/ข้อ) รูปบันทึกทันทีไม่ต้องกดบันทึก</div>
 </div>
 
 <div class="backdrop" id="bd"><div class="modal" id="modal"></div></div>
+<div class="viewer" id="viewer"><img id="vimg" alt="" /><div class="cap" id="vcap"></div></div>
 
 <script>
 const API = "https://hkglavlxhdtoawjfptah.supabase.co/functions/v1/public-nawin-pattaya-room-check";
@@ -128,7 +140,7 @@ const GROUPS = [
 const ITEMS = GROUPS.flatMap(([g, list]) => list.map(([key, label, hint, only]) => ({ key, label, hint, only, group: g })));
 const LABEL = Object.fromEntries(ITEMS.map(i => [i.key, i.label]));
 const STATE = { ready: ["พร้อมขาย", "var(--good)"], issue: ["มีปัญหา", "var(--danger)"], partial: ["ตรวจยังไม่ครบ", "var(--warn)"], none: ["ยังไม่ตรวจ", "var(--muted)"] };
-let rooms = [], checks = {}, floorTab = "all", kpiFilter = null, editing = null, showIssues = true;
+let rooms = [], checks = {}, photos = {}, floorTab = "all", kpiFilter = null, editing = null, showIssues = true;
 
 function token() {
   const u = new URLSearchParams(location.search).get("k");
@@ -136,6 +148,8 @@ function token() {
   try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; }
 }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const phList = (no, k) => ((photos[no] ||= {})[k] ||= []);
+const phCount = no => Object.values(photos[no] || {}).reduce((n, a) => n + a.length, 0);
 const fmt = t => t ? new Date(t).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 
 function itemsFor(r) { return ITEMS.filter(i => i.only !== "tub" || r.has_bathtub !== false); }
@@ -168,7 +182,7 @@ function render() {
   document.getElementById("issuesToggle").textContent = showIssues ? "ซ่อน" : "แสดง";
   document.getElementById("issues").style.display = showIssues ? "" : "none";
   document.getElementById("issues").innerHTML = keys.map(k => `<div class="issue-row"><b>${esc(LABEL[k])}</b> — ${byItem[k].length} ห้อง<br>${
-    byItem[k].map(no => `<span class="chip" data-r="${esc(no)}" title="${esc(checks[no][k].note)}">${esc(no)}: ${esc(checks[no][k].note)}</span>`).join("")}</div>`).join("");
+    byItem[k].map(no => `<span class="chip" data-r="${esc(no)}" title="${esc(checks[no][k].note)}">${esc(no)}: ${esc(checks[no][k].note)}${phList(no, k).length ? " 📷" : ""}</span>`).join("")}</div>`).join("");
   document.querySelectorAll(".chip").forEach(el => el.onclick = () => openEdit(el.dataset.r));
 
   const floors = [...new Set(rooms.map(r => r.floor))].sort((a, b) => a - b);
@@ -185,7 +199,7 @@ function render() {
       <div class="top"><span class="no">${esc(r.room_no)}</span><span class="tag" style="background:${c}">${l}</span></div>
       <div class="rtype">${esc(r.room_type)}${r.has_bathtub === true ? " · มีอ่าง" : r.has_bathtub === false ? " · ไม่มีอ่าง" : ""}</div>
       <div class="bar"><i style="width:${Math.round(100 * s.done / s.total)}%"></i></div>
-      <div class="st">ตรวจแล้ว ${s.done}/${s.total}</div>
+      <div class="st">ตรวจแล้ว ${s.done}/${s.total}${phCount(r.room_no) ? ` · 📷 ${phCount(r.room_no)}` : ""}</div>
       ${s.issues.length ? `<div class="iss">❌ ${s.issues.map(i => esc(i.label)).join(", ")}</div>` : ""}
     </div>`;
   }).join("");
@@ -212,6 +226,7 @@ function openEdit(no) {
       return `<div class="item" id="it_${i.key}"><div class="row"><div class="name">${esc(i.label)}<div class="hint">${esc(i.key === "bed" ? i.hint + " (" + bedText(r) + ")" : i.hint)}</div></div>
         <div class="seg">${[["ok", "✓ ดี"], ["issue", "✗ เสีย"], ["na", "ไม่มี"]].map(([s, l]) => `<button type="button" class="${s}" data-k="${i.key}" data-s="${s}">${l}</button>`).join("")}</div></div>
         <div class="nwrap" id="w_${i.key}" style="display:none"><label class="nl" id="l_${i.key}"></label><textarea rows="2" id="n_${i.key}"></textarea></div>
+        <div class="phs" id="p_${i.key}"></div>
         ${prev ? `<div class="meta">ล่าสุด ${fmt(prev.checked_at)}${prev.checked_by ? " · " + esc(prev.checked_by) : ""}</div>` : ""}</div>`;
     }).join("");
   }).join("");
@@ -220,7 +235,7 @@ function openEdit(no) {
     ${html}
     <label class="f">ชื่อคนตรวจ</label><input type="text" id="who" value="${esc(name)}" placeholder="เช่น ปิ่น" />
     <div class="actions"><button class="btn" id="cancel">ปิด</button><button class="btn primary" id="save">บันทึก</button></div>`;
-  for (const k of Object.keys(editing.items)) paint(k);
+  for (const k of Object.keys(editing.items)) { paint(k); paintPhotos(k); }
   document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
     const it = editing.items[b.dataset.k];
     it.status = it.status === b.dataset.s ? null : b.dataset.s; paint(b.dataset.k);
@@ -242,6 +257,67 @@ function paint(k) {
   inp.className = it.status === "issue" ? "req" : "";
   l.textContent = it.status === "issue" ? "หมายเหตุ (ต้องใส่): เสียเพราะอะไร / ต้องซ่อม-ซื้ออะไร" : "หมายเหตุ (ถ้ามี)";
   inp.placeholder = it.status === "issue" ? "เช่น แอร์ไม่เย็น น้ำยาหมด · ยาแนวดำ ต้องขูดใหม่ · รีโมททีวีหาย" : "เช่น ใช้ได้แต่เสียงดัง";
+}
+function paintPhotos(k) {
+  const no = editing.room_no, box = document.getElementById("p_" + k); if (!box) return;
+  const list = phList(no, k);
+  box.innerHTML = list.map(p => p.busy
+    ? `<div class="ph busy">กำลังส่ง…</div>`
+    : `<div class="ph"><img src="${esc(p.url)}" data-id="${esc(p.id)}" alt="" loading="lazy" /><button type="button" class="x" data-id="${esc(p.id)}" title="ลบรูป">×</button></div>`).join("")
+    + (list.length < 6 ? `<label class="addph">📷 ${list.length ? "เพิ่มรูป" : "แนบรูป"}<input type="file" accept="image/*" multiple /></label>` : "");
+  box.querySelectorAll("img").forEach(im => im.onclick = () => showPhoto(no, k, im.dataset.id));
+  box.querySelectorAll(".x").forEach(b => b.onclick = () => delPhoto(no, k, b.dataset.id));
+  const inp = box.querySelector("input"); if (inp) inp.onchange = () => { addPhotos(no, k, [...inp.files]); inp.value = ""; };
+}
+function showPhoto(no, k, id) {
+  const p = phList(no, k).find(x => x.id === id); if (!p) return;
+  document.getElementById("vimg").src = p.url;
+  document.getElementById("vcap").textContent = `ห้อง ${no} · ${LABEL[k]} · ${fmt(p.created_at)}${p.uploaded_by ? " · " + p.uploaded_by : ""} — แตะเพื่อปิด`;
+  document.getElementById("viewer").classList.add("show");
+}
+document.getElementById("viewer").onclick = () => document.getElementById("viewer").classList.remove("show");
+
+// shrink to ≤1600px JPEG (~200–400 KB) in the phone before upload
+async function shrink(file) {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error("เปิดรูปไม่ได้")); i.src = src; });
+    const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.8);
+  } finally { URL.revokeObjectURL(src); }
+}
+async function addPhotos(no, k, files) {
+  const list = phList(no, k);
+  files = files.slice(0, Math.max(0, 6 - list.length));
+  let who = ""; try { who = (document.getElementById("who")?.value || localStorage.getItem(NAME_KEY) || "").trim(); } catch (e) {}
+  for (const f of files) {
+    const tmp = { id: "tmp" + Math.random(), busy: true }; list.push(tmp);
+    if (editing && editing.room_no === no) paintPhotos(k);
+    try {
+      const data = await shrink(f);
+      const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ k: token(), action: "photo_add", room_no: no, item_key: k, by: who || null, data }) });
+      const d = await res.json();
+      if (!d.success) throw new Error(d.error || "อัปโหลดไม่สำเร็จ");
+      list.splice(list.indexOf(tmp), 1, d.photo);
+    } catch (e) { list.splice(list.indexOf(tmp), 1); alert("แนบรูปไม่สำเร็จ: " + e.message); }
+    if (editing && editing.room_no === no) paintPhotos(k);
+  }
+  render();
+}
+async function delPhoto(no, k, id) {
+  if (!confirm("ลบรูปนี้?")) return;
+  try {
+    const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ k: token(), action: "photo_delete", id }) });
+    const d = await res.json();
+    if (!d.success) throw new Error(d.error || "ลบไม่สำเร็จ");
+    const list = phList(no, k); list.splice(list.findIndex(x => x.id === id), 1);
+    paintPhotos(k); render();
+  } catch (e) { alert("ลบรูปไม่สำเร็จ: " + e.message); }
 }
 function close() { document.getElementById("bd").classList.remove("show"); editing = null; }
 document.getElementById("bd").onclick = e => { if (e.target.id === "bd") close(); };
@@ -273,7 +349,8 @@ async function load() {
     const res = await fetch(`${API}?k=${encodeURIComponent(k)}`);
     const d = await res.json();
     if (!d.success) throw new Error(d.error === "unauthorized" ? "ลิงก์หมดสิทธิ์หรือไม่ถูกต้อง" : d.error);
-    rooms = d.rooms; checks = {};
+    rooms = d.rooms; checks = {}; photos = {};
+    for (const p of d.photos || []) phList(p.room_no, p.item_key).push(p);
     for (const x of d.checks) (checks[x.room_no] ||= {})[x.item_key] = x;
     errBox.innerHTML = ""; render();
   } catch (e) { errBox.innerHTML = `<div class="err">โหลดข้อมูลไม่ได้: ${esc(e.message)}</div>`; document.getElementById("grid").innerHTML = ""; }
