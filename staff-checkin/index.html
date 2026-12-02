@@ -242,6 +242,10 @@
       }
 
       async function submit(status) {
+        // Guard against mis-taps: night staff pressed "เลิกงาน" right after
+        // "มาทำงานแล้ว" (2026-12-01), which locks that day's attendance.
+        if (status === "checkout" && !window.confirm("ยืนยัน \"เลิกงาน\" ตอนนี้?\n\nกดเฉพาะตอนจบกะจริงเท่านั้น (กดแล้วจะเข้างานวันนี้ใหม่ไม่ได้)")) return;
+        if (status === "present" && !window.confirm("ยืนยัน \"มาทำงานแล้ว\" ตอนนี้?\n\nถ้าจะจบกะ ให้กดปุ่ม \"เลิกงาน\" แทน")) return;
         presentBtn.disabled = true;
         checkoutBtn.disabled = true;
         statusLine.textContent = "กำลังบันทึก...";
