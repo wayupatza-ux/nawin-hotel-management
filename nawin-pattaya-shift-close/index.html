@@ -147,9 +147,14 @@
     }
     // A 12:00–24:00 shift is usually closed just after midnight — before 06:00
     // default the shift date to yesterday.
-    function defaultShiftDate() {
-      const n = bkkNow();
-      if (n.getHours() < 6) n.setDate(n.getDate() - 1);
+    // Shift date = the day the shift STARTED. Overnight shift (e.g. 20:00–08:00)
+    // closing in the morning belongs to yesterday; any shift closed before 06:00 too.
+    function defaultShiftDate(staff) {
+      const n = bkkNow(), h = n.getHours();
+      const st = parseInt((staff && staff.shift_start_time) || "0", 10);
+      const en = parseInt((staff && staff.shift_end_time) || "0", 10);
+      const overnight = en < st;
+      if (h < 6 || (overnight && h < en + 4)) n.setDate(n.getDate() - 1);
       return ymd(n);
     }
     function thaiDate(s) {
@@ -188,7 +193,7 @@
       content.innerHTML = `
         <div class="card">
           <div class="who">${esc(s.name)} <small>${shift}</small></div>
-          <div class="field"><label for="shift_date">วันที่ของกะ (ปิดกะหลังเที่ยงคืน ระบบเลือกเมื่อวานให้อัตโนมัติ)</label><input type="date" id="shift_date"></div>
+          <div class="field"><label for="shift_date">วันที่ของกะ (= วันที่เริ่มกะ · กะดึกปิดตอนเช้า ระบบเลือกเมื่อวานให้อัตโนมัติ)</label><input type="date" id="shift_date"></div>
           <div class="links"><a href="/staff-checkin/?k=${encodeURIComponent(token)}">⏰ ไปหน้าลงเวลาเข้า-ออกงาน</a></div>
         </div>
 
@@ -258,7 +263,7 @@
         </div>
       `;
 
-      document.getElementById("shift_date").value = defaultShiftDate();
+      document.getElementById("shift_date").value = defaultShiftDate(s);
       document.getElementById("shift_date").max = ymd(bkkNow());
       const fl = document.getElementById("opening_float");
       if (data.suggested_float > 0) fl.value = data.suggested_float;
