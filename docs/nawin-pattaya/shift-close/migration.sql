@@ -59,3 +59,23 @@ alter table public.nawin_pattaya_shift_close enable row level security;
 alter table public.nawin_pattaya_shift_close
   add column if not exists cash_remitted numeric(12,2) not null default 0 check (cash_remitted >= 0),
   add column if not exists cash_left numeric(12,2) generated always as (cash_counted - cash_remitted) stored;
+
+-- 4) Part-time staff (applied 2026-12-07, migration nawin_pattaya_shift_close_parttime).
+--    No hotel_staff row: one shared link (Vault secret nawin_pattaya_parttime_token,
+--    checked by check_nawin_pattaya_parttime_token) + first/last name + shift times typed per close.
+alter table public.nawin_pattaya_shift_close
+  alter column staff_id drop not null,
+  add column if not exists staff_name text,
+  add column if not exists is_parttime boolean not null default false;
+alter table public.nawin_pattaya_shift_close
+  add constraint nawin_pattaya_shift_close_who_chk
+  check (staff_id is not null or (staff_name is not null and length(trim(staff_name)) > 0));
+select vault.create_secret(encode(extensions.gen_random_bytes(12), 'hex'), 'nawin_pattaya_parttime_token',
+  'Shared link token for part-time staff at The Nawin Pattaya shift-close page')
+where not exists (select 1 from vault.secrets where name = 'nawin_pattaya_parttime_token');
+create or replace function public.check_nawin_pattaya_parttime_token(t text)
+returns boolean language sql security definer set search_path to 'public', 'vault' as $$
+  select t is not null and length(t) > 0
+     and t = (select decrypted_secret from vault.decrypted_secrets where name = 'nawin_pattaya_parttime_token');
+$$;
+revoke all on function public.check_nawin_pattaya_parttime_token(text) from public, anon, authenticated;

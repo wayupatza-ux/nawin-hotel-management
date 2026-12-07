@@ -5,6 +5,10 @@
 // identity. Only staff with property='pattaya' (or role='owner') may use it.
 // Money is written ONLY to nawin_pattaya_shift_close — never to
 // public.transactions, whose business='hotel' rows are the Donmueang P&L.
+//
+// Part-time staff (no hotel_staff row) use ONE shared link whose token is the
+// Vault secret `nawin_pattaya_parttime_token`; they must type first + last
+// name and shift times on every close (staff_name, is_parttime=true).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -39,6 +43,18 @@ async function resolveStaff(token: string | null) {
   return data;
 }
 
+// Returns a regular staff row, a part-time pseudo-staff, or null.
+async function resolveCaller(token: string | null) {
+  const staff = await resolveStaff(token);
+  if (staff) return { ...staff, parttime: false };
+  if (!token) return null;
+  const { data: ok } = await admin.rpc("check_nawin_pattaya_parttime_token", { t: token });
+  if (ok !== true) return null;
+  return { id: null, name: null, role: "parttime", property: "pattaya", shift_start_time: null, shift_end_time: null, parttime: true };
+}
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 function bkkDateStr(d = new Date()): string {
   return d.toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
 }
@@ -65,7 +81,7 @@ const COUNT_FIELDS = ["rooms_occupied", "checkins", "checkouts"] as const;
 const TEXT_FIELDS = ["other_note", "cash_expense_note", "handover_to", "handover_note"] as const;
 
 const LIST_COLS =
-  "id, shift_date, shift_start, shift_end, cash_room, transfer_room, card_room, other_cash, other_transfer, deposit_in, deposit_out, cash_expense, opening_float, cash_counted, expected_cash, cash_diff, cash_remitted, cash_left, rooms_occupied, checkins, checkouts, handover_to, handover_note, other_note, cash_expense_note, is_backdated, created_at, hotel_staff(name)";
+  "id, shift_date, shift_start, shift_end, cash_room, transfer_room, card_room, other_cash, other_transfer, deposit_in, deposit_out, cash_expense, opening_float, cash_counted, expected_cash, cash_diff, cash_remitted, cash_left, rooms_occupied, checkins, checkouts, handover_to, handover_note, other_note, cash_expense_note, is_backdated, created_at, staff_name, is_parttime, hotel_staff(name)";
 
 async function recentCloses(limit = 10) {
   const { data } = await admin
@@ -81,7 +97,7 @@ Deno.serve(async (req: Request) => {
   const url = new URL(req.url);
 
   if (req.method === "GET") {
-    const staff = await resolveStaff(url.searchParams.get("k"));
+    const staff = await resolveCaller(url.searchParams.get("k"));
     if (!staff) return jsonRes({ success: false, error: "invalid or expired link" }, 401);
     const recent = await recentCloses(10);
     // Next shift's opening float = cash the previous close left in the drawer.
@@ -95,7 +111,7 @@ Deno.serve(async (req: Request) => {
   let p: Record<string, any>;
   try { p = await req.json(); } catch { return jsonRes({ success: false, error: "invalid JSON" }, 400); }
 
-  const staff = await resolveStaff(p.k);
+  const staff = await resolveCaller(p.k);
   if (!staff) return jsonRes({ success: false, error: "invalid or expired link" }, 401);
 
   const shiftDate = typeof p.shift_date === "string" ? p.shift_date : bkkDateStr();
@@ -110,7 +126,22 @@ Deno.serve(async (req: Request) => {
     shift_start: staff.shift_start_time,
     shift_end: staff.shift_end_time,
     is_backdated: shiftDate !== bkkDateStr(),
+    is_parttime: staff.parttime,
   };
+
+  if (staff.parttime) {
+    const first = typeof p.first_name === "string" ? p.first_name.trim().replace(/\s+/g, " ") : "";
+    const last = typeof p.last_name === "string" ? p.last_name.trim().replace(/\s+/g, " ") : "";
+    if (first.length < 2 || last.length < 2) {
+      return jsonRes({ success: false, error: "กรุณากรอกชื่อและนามสกุลจริง" }, 400);
+    }
+    row.staff_name = `${first} ${last}`.slice(0, 120);
+    if (!TIME_RE.test(p.shift_start ?? "") || !TIME_RE.test(p.shift_end ?? "")) {
+      return jsonRes({ success: false, error: "กรุณากรอกเวลาเข้า-ออกกะ" }, 400);
+    }
+    row.shift_start = p.shift_start;
+    row.shift_end = p.shift_end;
+  }
 
   for (const f of MONEY_FIELDS) {
     const v = p[f] === "" || p[f] == null ? 0 : Number(p[f]);

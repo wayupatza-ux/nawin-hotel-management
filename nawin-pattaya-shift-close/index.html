@@ -46,7 +46,7 @@
     .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     .field { margin-top: 10px; }
     .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
-    input[type="number"], input[type="date"], input[type="text"], textarea {
+    input[type="number"], input[type="date"], input[type="text"], input[type="time"], textarea {
       width: 100%;
       border: 1px solid var(--line);
       border-radius: 10px;
@@ -131,6 +131,7 @@
     const API = "https://hkglavlxhdtoawjfptah.supabase.co/functions/v1/public-nawin-pattaya-shift-close";
     const token = new URLSearchParams(location.search).get("k") || "";
     const content = document.getElementById("content");
+    let isPartTime = false;
 
     const baht = (n) => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
     const num = (id) => {
@@ -188,14 +189,29 @@
 
     function render(data) {
       const s = data.staff;
+      isPartTime = !!s.parttime;
       const shift = s.shift_start_time ? `กะ ${s.shift_start_time.slice(0, 5)}–${(s.shift_end_time || "").slice(0, 5)}` : "";
-      content.className = "";
-      content.innerHTML = `
+      const whoCard = isPartTime ? `
+        <div class="card">
+          <div class="who">พนักงาน Part-time <small>กรอกชื่อจริงทุกครั้งที่ปิดกะ</small></div>
+          <div class="grid">
+            <div class="field"><label for="first_name">ชื่อ</label><input type="text" id="first_name" autocomplete="off" placeholder="ชื่อจริง"></div>
+            <div class="field"><label for="last_name">นามสกุล</label><input type="text" id="last_name" autocomplete="off" placeholder="นามสกุล"></div>
+          </div>
+          <div class="grid">
+            <div class="field"><label for="shift_start">เข้ากะ</label><input type="time" id="shift_start"></div>
+            <div class="field"><label for="shift_end">ออกกะ</label><input type="time" id="shift_end"></div>
+          </div>
+          <div class="field"><label for="shift_date">วันที่ของกะ (= วันที่เริ่มกะ · กะดึกปิดหลังเที่ยงคืน ให้เลือกวันที่เริ่มกะ)</label><input type="date" id="shift_date"></div>
+        </div>` : `
         <div class="card">
           <div class="who">${esc(s.name)} <small>${shift}</small></div>
           <div class="field"><label for="shift_date">วันที่ของกะ (= วันที่เริ่มกะ · กะดึกปิดตอนเช้า ระบบเลือกเมื่อวานให้อัตโนมัติ)</label><input type="date" id="shift_date"></div>
           <div class="links"><a href="/staff-checkin/?k=${encodeURIComponent(token)}">⏰ ไปหน้าลงเวลาเข้า-ออกงาน</a></div>
-        </div>
+        </div>`;
+      content.className = "";
+      content.innerHTML = `
+        ${whoCard}
 
         <div class="card">
           <h2>1. ค่าห้องที่รับในกะนี้</h2>
@@ -306,6 +322,7 @@
     function collect() {
       const ids = ["cash_room", "transfer_room", "card_room", "other_cash", "other_transfer", "deposit_in", "deposit_out", "cash_expense", "opening_float", "cash_counted", "cash_remitted", "rooms_occupied", "checkins", "checkouts", "other_note", "cash_expense_note", "handover_to", "handover_note", "shift_date"];
       const body = { k: token };
+      if (isPartTime) ids.push("first_name", "last_name", "shift_start", "shift_end");
       ids.forEach((id) => { body[id] = document.getElementById(id).value.trim(); });
       return body;
     }
@@ -318,6 +335,11 @@
 
     function openConfirm() {
       const b = collect();
+      if (isPartTime) {
+        if (b.first_name.length < 2) { setStatus("กรุณากรอกชื่อจริง", false); document.getElementById("first_name").focus(); return; }
+        if (b.last_name.length < 2) { setStatus("กรุณากรอกนามสกุล", false); document.getElementById("last_name").focus(); return; }
+        if (!b.shift_start || !b.shift_end) { setStatus("กรุณากรอกเวลาเข้า-ออกกะ", false); document.getElementById(b.shift_start ? "shift_end" : "shift_start").focus(); return; }
+      }
       if (b.cash_counted === "") { setStatus("กรุณานับเงินสดในลิ้นชัก แล้วกรอกช่อง 'เงินสดนับได้จริง'", false); document.getElementById("cash_counted").focus(); return; }
       if (num("cash_expense") > 0 && !b.cash_expense_note) { setStatus("มีจ่ายเงินออกจากลิ้นชัก กรุณาระบุว่าจ่ายค่าอะไร", false); document.getElementById("cash_expense_note").focus(); return; }
       if (num("cash_remitted") > num("cash_counted")) { setStatus("เงินที่นำส่งมากกว่าเงินที่นับได้", false); return; }
@@ -325,6 +347,8 @@
       if (d < 0 && !b.handover_note) { setStatus("เงินขาด กรุณาเขียนเหตุผลในช่อง 'เรื่องที่กะถัดไปต้องรู้' ก่อนปิดกะ", false); document.getElementById("handover_note").focus(); return; }
       const roomTotal = num("cash_room") + num("transfer_room") + num("card_room");
       document.getElementById("confirm-body").innerHTML = `
+        ${isPartTime ? `<div class="row"><span>ผู้ปิดกะ (Part-time)</span><span>${esc(b.first_name + " " + b.last_name)}</span></div>
+        <div class="row"><span>เวลากะ</span><span>${esc(b.shift_start)}–${esc(b.shift_end)}</span></div>` : ""}
         <div class="row"><span>วันที่กะ</span><span>${thaiDate(b.shift_date)}</span></div>
         <div class="row"><span>ค่าห้องรวม</span><span>${baht(roomTotal)} ฿</span></div>
         <div class="row muted"><span>&nbsp;สด / โอน / บัตร</span><span>${baht(num("cash_room"))} / ${baht(num("transfer_room"))} / ${baht(num("card_room"))}</span></div>
@@ -372,7 +396,7 @@
         const room = Number(r.cash_room) + Number(r.transfer_room) + Number(r.card_room);
         const at = new Date(r.created_at).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
         return `<div class="hist-item">
-          <div class="hist-head"><span>${thaiDate(r.shift_date)} · ${esc(r.hotel_staff?.name || "")}</span>${tag}</div>
+          <div class="hist-head"><span>${thaiDate(r.shift_date)} · ${esc(r.hotel_staff?.name || r.staff_name || "")}${r.is_parttime ? ' <span class="tag over">PT</span>' : ""}</span>${tag}</div>
           <div>ค่าห้อง ${baht(room)} (สด ${baht(r.cash_room)} · โอน ${baht(r.transfer_room)} · บัตร ${baht(r.card_room)})${Number(r.other_cash) + Number(r.other_transfer) ? ` · อื่นๆ ${baht(Number(r.other_cash) + Number(r.other_transfer))}` : ""}</div>
           <div class="muted">นับได้ ${baht(r.cash_counted)} · นำส่ง ${baht(r.cash_remitted)} · เหลือลิ้นชัก ${baht(r.cash_left)} · บันทึก ${at}${r.is_backdated ? " (ย้อนหลัง)" : ""}</div>
           ${r.handover_note ? `<div>📝 ${esc(r.handover_note)}</div>` : ""}
