@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>ออกใบกำกับภาษี — โรงแรมนาวิน ดอนเมือง</title>
+<title>ออกใบกำกับภาษี — นาวิน กรุ๊ป</title>
 <style>
   :root {
     --ink: #1c1c1c;
@@ -217,8 +217,8 @@
           <h1>บริษัท นาวิน กรุ๊ป พร็อพเพอร์ตี้ จำกัด</h1>
           <div class="company-lines">
             168/90 หมู่ 1 ต.บ้านใหม่ อ.เมืองปทุมธานี จ.ปทุมธานี 12000<br />
-            โทร 082-137-0782 &nbsp;•&nbsp; เลขประจำตัวผู้เสียภาษี 0135569016880<br />
-            สถานประกอบการ: โรงแรมนาวิน ดอนเมือง (สาขาที่ให้บริการ)
+            โทร <span id="sellerPhone">082-137-0782</span> &nbsp;•&nbsp; เลขประจำตัวผู้เสียภาษี 0135569016880<br />
+            <span id="sellerSite">สถานประกอบการ: โรงแรมนาวิน ดอนเมือง (สาขาที่ให้บริการ)</span>
           </div>
         </div>
         <div class="doc-title">
@@ -306,7 +306,7 @@
       </div>
 
       <div class="note">
-        เอกสารนี้ใช้เป็นหลักฐานการรับเงินค่าห้องพักและใบกำกับภาษีสำหรับลูกค้าที่เข้าพักที่โรงแรมนาวิน ดอนเมือง
+        เอกสารนี้ใช้เป็นหลักฐานการรับเงินค่าห้องพักและใบกำกับภาษีสำหรับลูกค้าที่เข้าพักที่<span id="noteHotel">โรงแรมนาวิน ดอนเมือง</span>
         เลขที่เอกสารออกโดยระบบอัตโนมัติ เรียงลำดับไม่ซ้ำ และบันทึกไว้ในระบบกลางเมื่อกด "ออกเลขที่ใบกำกับภาษี"
       </div>
     </div>
@@ -318,6 +318,28 @@
 
   const thb = new Intl.NumberFormat("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   let issued = false;
+
+  // Seller header per hotel — chosen from the staff member's hotel_staff.property.
+  // Invoice numbers: ดอนเมือง NV-YYYY-nnn, พัทยา NP-YYYY-nnn (separate running series).
+  const PROPERTIES = {
+    donmueang: {
+      site: "สถานประกอบการ: โรงแรมนาวิน ดอนเมือง (สาขาที่ให้บริการ)",
+      phone: "082-137-0782",
+      hotel: "โรงแรมนาวิน ดอนเมือง",
+    },
+    pattaya: {
+      site: "สถานประกอบการ: The Nawin Pattaya เลขที่ 158/16 หมู่ 9 ซ.สุขุมวิท 36 ถ.สุขุมวิท ต.หนองปรือ อ.บางละมุง จ.ชลบุรี 20150",
+      phone: "065-518-2941",
+      hotel: "โรงแรม The Nawin Pattaya",
+    },
+  };
+  function applyProperty(prop) {
+    const p = PROPERTIES[prop] || PROPERTIES.donmueang;
+    document.getElementById("sellerSite").textContent = p.site;
+    document.getElementById("sellerPhone").textContent = p.phone;
+    document.getElementById("noteHotel").textContent = p.hotel;
+    document.title = "ออกใบกำกับภาษี — " + p.hotel;
+  }
 
   function getToken() {
     return new URLSearchParams(window.location.search).get("k") || "";
@@ -548,6 +570,7 @@
         errorEl.textContent = "ลิงก์นี้ใช้ไม่ได้แล้ว: " + (data.error || "unknown error") + " — ติดต่อบอสตองเพื่อขอลิงก์ใหม่";
         return;
       }
+      applyProperty(data.staff.property);
       document.getElementById("staffBadge").textContent = "พนักงาน: " + data.staff.name;
       document.getElementById("issuedBy").value = data.staff.name;
       document.getElementById("docDate").value = todayThaiLong();
