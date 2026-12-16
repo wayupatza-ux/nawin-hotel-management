@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>ตรวจเงินพัทยา — The Nawin Pattaya</title>
+  <style>
+    :root {
+      --bg: #f4f6f8; --ink: #17202a; --muted: #687386; --line: #dfe5ec;
+      --brand: #136f63; --brand-dark: #0d5148;
+      --warn: #b45309; --warn-bg: #fef3e2;
+      --ok: #0d5148; --ok-bg: #e8f5f0;
+      --bad: #b91c1c; --bad-bg: #fef2f2;
+    }
+    * { box-sizing: border-box; }
+    body { background: var(--bg); color: var(--ink); font-family: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 16px 14px 60px; }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    h1 { font-size: 20px; text-align: center; margin: 8px 0 2px; }
+    .subtitle { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; }
+    .card h2 { font-size: 16px; margin: 0 0 8px; }
+    .hint { font-size: 12px; color: var(--muted); }
+    .big { font-size: 34px; font-weight: 700; color: var(--brand-dark); text-align: center; margin: 4px 0; }
+    .center { text-align: center; }
+    .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .kpi { background: var(--bg); border-radius: 12px; padding: 10px; text-align: center; }
+    .kpi b { display: block; font-size: 18px; }
+    .kpi span { font-size: 12px; color: var(--muted); }
+    .issue { border-left: 4px solid var(--bad); background: var(--bad-bg); border-radius: 10px; padding: 10px 12px; margin-top: 8px; font-size: 14px; line-height: 1.6; }
+    .issue.warn { border-color: var(--warn); background: var(--warn-bg); }
+    .issue.ok { border-color: var(--brand); background: var(--ok-bg); }
+    .issue b { font-weight: 700; }
+    .remit { border-top: 1px solid var(--line); padding: 10px 0; font-size: 14px; }
+    .remit:first-of-type { border-top: none; }
+    .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .btns { display: flex; gap: 8px; margin-top: 8px; }
+    .btns button, .note-btn { flex: 1; border: none; border-radius: 10px; padding: 11px 6px; font-size: 14px; font-family: inherit; font-weight: 600; cursor: pointer; }
+    .b-ok { background: var(--brand); color: #fff; }
+    .b-bad { background: #fff; color: var(--bad); border: 1px solid var(--bad) !important; }
+    .note-btn { background: var(--bg); color: var(--ink); width: 100%; margin-top: 8px; }
+    .tag { display: inline-block; border-radius: 6px; padding: 1px 7px; font-size: 12px; font-weight: 600; }
+    .tag.ok { background: var(--ok-bg); color: var(--ok); }
+    .tag.bad { background: var(--bad-bg); color: var(--bad); }
+    .tag.warn { background: var(--warn-bg); color: var(--warn); }
+    .shift { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 13px; line-height: 1.65; }
+    .shift.flagged { border-color: var(--bad); background: #fffafa; }
+    .shift .head { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; }
+    .shift table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+    .shift td { padding: 1px 0; }
+    .shift td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    .shift .sum td { border-top: 1px solid var(--line); font-weight: 700; }
+    .muted { color: var(--muted); }
+    .ev { font-size: 12px; color: var(--muted); margin-top: 4px; border-top: 1px dashed var(--line); padding-top: 4px; }
+    .ev div { margin-top: 2px; }
+    .error-box { background: var(--bad-bg); color: #991b1b; border-radius: 12px; padding: 16px; text-align: center; font-size: 14px; }
+    .loading { text-align: center; color: var(--muted); padding: 40px 0; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; position: sticky; top: 0; background: var(--bg); padding: 6px 0; z-index: 2; }
+    .tabs button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 4px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink); }
+    .tabs button.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    dialog { border: none; border-radius: 16px; padding: 18px; width: min(92vw, 440px); }
+    dialog::backdrop { background: rgba(0,0,0,0.4); }
+    dialog h3 { margin: 0 0 8px; font-size: 16px; }
+    textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 16px; font-family: inherit; min-height: 90px; }
+    .dlg-btns { display: flex; gap: 10px; margin-top: 12px; }
+    .dlg-btns button { flex: 1; border: none; border-radius: 10px; padding: 12px; font-size: 15px; font-family: inherit; font-weight: 600; cursor: pointer; }
+    .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #17202a; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; display: none; z-index: 10; }
+    footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🔍 ตรวจเงินปิดกะ</h1>
+    <div class="subtitle">The Nawin Pattaya · ดูอย่างเดียว (แก้ตัวเลขไม่ได้)</div>
+    <div id="content" class="loading">กำลังโหลด...</div>
+    <footer id="foot"></footer>
+  </div>
+
+  <dialog id="dlg">
+    <h3 id="dlg-title">หมายเหตุ</h3>
+    <div id="dlg-sub" class="hint"></div>
+    <textarea id="dlg-note" placeholder="เช่น โทรถามคิวแล้ว บอกว่า..."></textarea>
+    <div class="dlg-btns">
+      <button id="dlg-cancel" style="background:var(--bg)">ยกเลิก</button>
+      <button id="dlg-ok" style="background:var(--brand);color:#fff">บันทึก</button>
+    </div>
+  </dialog>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = "https://hkglavlxhdtoawjfptah.supabase.co/functions/v1/public-nawin-pattaya-cash-audit";
+    const token = new URLSearchParams(location.search).get("k") || "";
+    const content = document.getElementById("content");
+    let DATA = null;
+    let tab = "issues";
+
+    const baht = (n) => Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 });
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const TH_MON = ["", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+    const day = (iso) => iso ? `${+iso.slice(8, 10)} ${TH_MON[+iso.slice(5, 7)]}` : "";
+    const hm = (t) => t ? t.slice(0, 5) : "?";
+    const stamp = (iso) => new Date(iso).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const spanTxt = (s) => {
+      if (s === "ตอนนี้") return "ตอนนี้";
+      return `${day(s.slice(0, 10))} ${s.slice(11, 16)}`;
+    };
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.style.display = "block";
+      setTimeout(() => (t.style.display = "none"), 2500);
+    }
+
+    async function load() {
+      if (!token) { content.innerHTML = `<div class="error-box">ลิงก์ไม่ถูกต้อง กรุณาขอลิงก์ใหม่จากบอสตอง</div>`; return; }
+      try {
+        const res = await fetch(`${API}?k=${encodeURIComponent(token)}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || "โหลดไม่สำเร็จ");
+        DATA = data; render();
+      } catch (e) {
+        content.innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+      }
+    }
+
+    async function post(body) {
+      const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k: token, ...body }) });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || "บันทึกไม่สำเร็จ");
+      DATA = data; render();
+    }
+
+    function issueHtml(i) {
+      if (i.type === "diff") {
+        return `<div class="issue"><b>💸 ${i.amount < 0 ? "เงินขาด" : "เงินเกิน"} ${baht(Math.abs(i.amount))} บาท</b><br>${day(i.shift_date)} · กะของ ${esc(i.who)}<br><span class="hint">ยอดที่ควรมีกับยอดนับจริงไม่ตรงกัน → โทรถามคนปิดกะ</span>${noteBtn(i.shift_close_id)}</div>`;
+      }
+      if (i.type === "chain") {
+        return `<div class="issue"><b>🔗 ยอดยกมาไม่ตรง ${baht(Math.abs(i.amount))} บาท</b><br>${day(i.shift_date)} · ${esc(i.prev_who)} ปิดกะเหลือ ${baht(i.prev_left)} แต่ ${esc(i.who)} เปิดกะที่ ${baht(i.opened)}<br><span class="hint">เงินหาย/เกินระหว่างส่งกะ หรือกรอกผิด → ถามทั้ง 2 คน</span>${noteBtn(i.shift_close_id)}</div>`;
+      }
+      if (i.type === "missing") {
+        return `<div class="issue warn"><b>⏰ ไม่มีปิดกะ</b><br>ช่วง ${spanTxt(i.from)} → ${spanTxt(i.to)}</div>`;
+      }
+      if (i.type === "remit_missing") {
+        return `<div class="issue"><b>❌ บอสยังไม่ได้รับเงินนำส่ง ${baht(i.amount)} บาท</b><br>${day(i.shift_date)} · ${esc(i.who)} กรอกว่านำส่งแล้ว<br><span class="hint">ต้องทวง</span>${noteBtn(i.shift_close_id)}</div>`;
+      }
+      return "";
+    }
+    const noteBtn = (id) => id ? `<button class="note-btn" onclick="openNote('${id}')">📝 เขียนหมายเหตุ</button>` : "";
+
+    function shiftById(id) { return DATA.shifts.find((s) => s.id === id); }
+
+    function eventsHtml(s) {
+      if (!s.events?.length) return "";
+      const lab = { remit_received: "✅ ยืนยันได้รับเงิน", remit_not_received: "❌ ยังไม่ได้รับเงิน", note: "📝" };
+      return `<div class="ev">${s.events.map((e) => `<div>${lab[e.kind]} ${e.note ? esc(e.note) : ""} <span>— ${esc(e.hotel_staff?.name || "")} ${stamp(e.created_at)}</span></div>`).join("")}</div>`;
+    }
+
+    function remitTag(st) {
+      if (st === "remit_received") return `<span class="tag ok">✅ ได้รับแล้ว</span>`;
+      if (st === "remit_not_received") return `<span class="tag bad">❌ ยังไม่ได้รับ</span>`;
+      return `<span class="tag warn">⏳ รอยืนยัน</span>`;
+    }
+
+    function render() {
+      const d = DATA;
+      const remits = d.shifts.filter((s) => Number(s.cash_remitted) > 0);
+      const expenses = d.shifts.filter((s) => Number(s.cash_expense) > 0);
+      const bad = d.issues.filter((i) => ["diff", "chain", "remit_missing"].includes(i.type));
+      const missing = d.issues.filter((i) => i.type === "missing");
+      const pending = d.issues.filter((i) => i.type === "remit_unconfirmed");
+      const lc = d.last_close;
+
+      let html = `
+        <div class="card center">
+          <div class="hint">เงินสดที่ลิ้นชักควรมีตอนนี้ (รวมมัดจำแขก)</div>
+          <div class="big">${baht(d.drawer_now)} ฿</div>
+          ${lc ? `<div class="hint">ตามปิดกะล่าสุด ${day(lc.shift_date)} ${hm(lc.shift_start)}–${hm(lc.shift_end)} · ${esc(lc.who)} → ส่งต่อ ${esc(lc.handover_to || "-")}<br>บันทึกเมื่อ ${stamp(lc.created_at)}</div>` : ""}
+          <div class="kpis">
+            <div class="kpi"><b style="color:${bad.length ? "var(--bad)" : "var(--ok)"}">${bad.length}</b><span>จุดผิดปกติต้องถาม</span></div>
+            <div class="kpi"><b style="color:${pending.length ? "var(--warn)" : "var(--ok)"}">${pending.length}</b><span>ยอดนำส่งรอยืนยัน</span></div>
+            <div class="kpi"><b>${baht(d.remitted_total)}</b><span>นำส่งเจ้าของ (กรอก)</span></div>
+            <div class="kpi"><b>${baht(d.remitted_confirmed)}</b><span>บอสยืนยันได้รับแล้ว</span></div>
+          </div>
+        </div>
+        <div class="tabs">
+          <button data-t="issues" class="${tab === "issues" ? "active" : ""}">⚠️ ต้องถาม (${bad.length + missing.length})</button>
+          <button data-t="remit" class="${tab === "remit" ? "active" : ""}">💰 นำส่ง (${remits.length})</button>
+          <button data-t="shifts" class="${tab === "shifts" ? "active" : ""}">📋 ทุกกะ</button>
+        </div>`;
+
+      if (tab === "issues") {
+        html += `<div class="card"><h2>จุดที่ต้องโทรถาม</h2>`;
+        html += bad.length ? bad.map(issueHtml).join("") : `<div class="issue ok">ไม่มีเงินขาด/ยอดยกมาไม่ตรง 👍</div>`;
+        html += `</div>`;
+        if (expenses.length) {
+          html += `<div class="card"><h2>จ่ายเงินออกจากลิ้นชัก</h2>${expenses.map((s) => `<div class="issue warn"><b>${baht(s.cash_expense)} บาท</b> · ${day(s.shift_date)} · ${esc(s.who)}<br>${esc(s.cash_expense_note || "-")}${noteBtn(s.id)}${eventsHtml(s)}</div>`).join("")}</div>`;
+        }
+        if (missing.length) {
+          html += `<div class="card"><h2>ช่วงที่ไม่มีปิดกะ</h2>${missing.map(issueHtml).join("")}</div>`;
+        }
+      } else if (tab === "remit") {
+        html += `<div class="card"><h2>เงินที่กรอกว่า "นำส่งเจ้าของ"</h2><div class="hint">เช็กกับบอสตองว่าได้รับจริงไหม แล้วกดปุ่ม</div>`;
+        html += remits.length ? remits.map((s) => `
+          <div class="remit">
+            <div class="row"><b>${baht(s.cash_remitted)} บาท</b>${remitTag(s.remit_status)}</div>
+            <div class="muted">${day(s.shift_date)} ${hm(s.shift_start)}–${hm(s.shift_end)} · ${esc(s.who)}</div>
+            <div class="btns">
+              <button class="b-ok" onclick="mark('${s.id}','remit_received')">✅ ได้รับแล้ว</button>
+              <button class="b-bad" onclick="mark('${s.id}','remit_not_received')">❌ ยังไม่ได้รับ</button>
+            </div>
+            ${eventsHtml(s)}
+          </div>`).join("") : `<div class="hint">ยังไม่มี</div>`;
+        html += `</div>`;
+      } else {
+        html += `<div class="card"><h2>ปิดกะทั้งหมด (ล่าสุดก่อน)</h2>${d.shifts.map(shiftHtml).join("")}</div>`;
+      }
+      content.innerHTML = html;
+      content.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => { tab = b.dataset.t; render(); });
+      document.getElementById("foot").textContent = `เข้าใช้งานโดย ${d.me?.name || ""} · อัปเดต ${new Date().toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" })}`;
+    }
+
+    function shiftHtml(s) {
+      const flagged = s.flags.length > 0;
+      const r = (label, v, sign = "") => Number(v) ? `<tr><td>${label}</td><td>${sign}${baht(v)}</td></tr>` : "";
+      return `<div class="shift ${flagged ? "flagged" : ""}">
+        <div class="head"><span>${day(s.shift_date)} ${hm(s.shift_start)}–${hm(s.shift_end)}</span><span>${esc(s.who)}${s.is_parttime ? " (PT)" : ""}</span></div>
+        ${s.flags.map((f) => `<span class="tag bad">${esc(f)}</span> `).join("")}
+        <table>
+          <tr><td>ยอดยกมา</td><td>${baht(s.opening_float)}</td></tr>
+          ${r("ค่าห้อง เงินสด", s.cash_room, "+")}
+          ${r("รายรับอื่น เงินสด", s.other_cash, "+")}
+          ${r("รับมัดจำ", s.deposit_in, "+")}
+          ${r("คืนมัดจำ", s.deposit_out, "−")}
+          ${r("จ่ายออกจากลิ้นชัก", s.cash_expense, "−")}
+          <tr><td>ควรมี</td><td>${baht(s.expected_cash)}</td></tr>
+          <tr><td>นับได้จริง</td><td>${baht(s.cash_counted)}${Number(s.cash_diff) ? ` <span class="tag bad">${Number(s.cash_diff) > 0 ? "+" : ""}${baht(s.cash_diff)}</span>` : ""}</td></tr>
+          ${r("นำส่งเจ้าของ", s.cash_remitted, "−")}
+          <tr class="sum"><td>เหลือในลิ้นชัก</td><td>${baht(s.cash_left)}</td></tr>
+          ${r("ค่าห้อง โอน (ไม่เข้าลิ้นชัก)", s.transfer_room)}
+          ${r("รายรับอื่น โอน", s.other_transfer)}
+          ${r("บัตร", s.card_room)}
+        </table>
+        ${s.other_note ? `<div class="muted">รายรับอื่น: ${esc(s.other_note)}</div>` : ""}
+        ${s.cash_expense_note ? `<div class="muted">ค่าใช้จ่าย: ${esc(s.cash_expense_note)}</div>` : ""}
+        ${s.handover_note ? `<div class="muted">ส่งต่อ ${esc(s.handover_to || "")}: ${esc(s.handover_note)}</div>` : ""}
+        <div class="muted">บันทึก ${stamp(s.created_at)}${s.is_backdated ? " (ย้อนหลัง)" : ""}</div>
+        ${eventsHtml(s)}
+        ${noteBtn(s.id)}
+      </div>`;
+    }
+
+    async function mark(id, kind) {
+      const s = shiftById(id);
+      const label = kind === "remit_received" ? "ได้รับแล้ว" : "ยังไม่ได้รับ";
+      if (!confirm(`ยืนยัน: บอสตอง "${label}" เงิน ${baht(s.cash_remitted)} บาท ของ ${s.who} (${day(s.shift_date)}) ?`)) return;
+      try { await post({ shift_close_id: id, kind }); toast("บันทึกแล้ว"); } catch (e) { alert(e.message); }
+    }
+
+    let noteFor = null;
+    const dlg = document.getElementById("dlg");
+    function openNote(id) {
+      noteFor = id;
+      const s = shiftById(id);
+      document.getElementById("dlg-sub").textContent = s ? `${day(s.shift_date)} ${hm(s.shift_start)}–${hm(s.shift_end)} · ${s.who}` : "";
+      document.getElementById("dlg-note").value = "";
+      dlg.showModal();
+    }
+    document.getElementById("dlg-cancel").onclick = () => dlg.close();
+    document.getElementById("dlg-ok").onclick = async () => {
+      const note = document.getElementById("dlg-note").value.trim();
+      if (!note) return;
+      try { await post({ shift_close_id: noteFor, kind: "note", note }); dlg.close(); toast("บันทึกหมายเหตุแล้ว"); } catch (e) { alert(e.message); }
+    };
+
+    load();
+  </script>
+</body>
+</html>
