@@ -18,11 +18,11 @@
     .wrap { max-width: 640px; margin: 0 auto; }
     h1 { font-size: 20px; text-align: center; margin: 8px 0 2px; }
     .subtitle { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 16px; }
-    .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; }
+    .card { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; }
     .card h2 { font-size: 16px; margin: 0 0 8px; }
     .hint { font-size: 12px; color: var(--muted); }
     .big { font-size: 34px; font-weight: 700; color: var(--brand-dark); text-align: center; margin: 4px 0; }
-    .center { text-align: center; }
+    .card.center, .center { text-align: center; }
     .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     .kpi { background: var(--bg); border-radius: 12px; padding: 10px; text-align: center; }
     .kpi b { display: block; font-size: 18px; }
@@ -47,7 +47,7 @@
     .shift.flagged { border-color: var(--bad); background: #fffafa; }
     .shift .head { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; }
     .shift table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-    .shift td { padding: 1px 0; }
+    .shift td { padding: 1px 0; text-align: left; }
     .shift td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
     .shift .sum td { border-top: 1px solid var(--line); font-weight: 700; }
     .muted { color: var(--muted); }
