@@ -116,6 +116,8 @@
   }
   .field input:focus, .field textarea:focus { border-bottom-color: var(--accent); }
   .field.full { grid-column: 1 / -1; }
+  .name-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .name-pair input { min-width: 0; width: 100%; box-sizing: border-box; }
   .field input:disabled { color: var(--ink); opacity: 1; }
 
   table.items { width: 100%; border-collapse: collapse; margin-bottom: 4px; font-size: 14px; }
@@ -229,7 +231,7 @@
       </div>
 
       <div class="meta-grid">
-        <div class="field">
+        <div class="field" id="docDateBox">
           <label>วันที่ออกเอกสาร</label>
           <input type="text" id="docDate" disabled />
         </div>
@@ -237,13 +239,12 @@
           <label>ออกโดย (พนักงาน)</label>
           <input type="text" id="issuedBy" disabled />
         </div>
-        <div class="field" id="ptFirstBox" hidden>
-          <label>ชื่อผู้ออก (พนักงาน part-time) *</label>
-          <input type="text" id="ptFirst" placeholder="ชื่อจริง" autocomplete="off" />
-        </div>
-        <div class="field" id="ptLastBox" hidden>
-          <label>นามสกุลผู้ออก *</label>
-          <input type="text" id="ptLast" placeholder="นามสกุล" autocomplete="off" />
+        <div class="field full" id="ptNameBox" hidden>
+          <label>ผู้ออกเอกสาร (part-time) — ชื่อ-นามสกุลจริง *</label>
+          <div class="name-pair">
+            <input type="text" id="ptFirst" placeholder="ชื่อ" autocomplete="off" />
+            <input type="text" id="ptLast" placeholder="นามสกุล" autocomplete="off" />
+          </div>
         </div>
 
         <div class="field full">
@@ -602,8 +603,8 @@
       if (PARTTIME) {
         document.getElementById("staffBadge").textContent = "พนักงาน part-time (กรอกชื่อ-นามสกุลทุกครั้ง)";
         document.getElementById("issuedByBox").hidden = true;
-        document.getElementById("ptFirstBox").hidden = false;
-        document.getElementById("ptLastBox").hidden = false;
+        document.getElementById("ptNameBox").hidden = false;
+        document.getElementById("docDateBox").classList.add("full");
       } else {
         document.getElementById("staffBadge").textContent = "พนักงาน: " + data.staff.name;
         document.getElementById("issuedBy").value = data.staff.name;
