@@ -103,6 +103,7 @@
     font-size: 14px;
   }
   .field { display: flex; flex-direction: column; gap: 4px; }
+  .field[hidden] { display: none; }
   .field label { font-size: 12px; color: var(--muted); }
   .field input, .field textarea {
     font-family: inherit;
@@ -386,17 +387,6 @@
       lineTotal += amount;
     });
 
-    let ptFirst = "", ptLast = "";
-    if (PARTTIME) {
-      ptFirst = document.getElementById("ptFirst").value.trim();
-      ptLast = document.getElementById("ptLast").value.trim();
-      if (ptFirst.length < 2 || ptLast.length < 2) {
-        statusEl.textContent = "พนักงาน part-time: กรุณากรอกชื่อและนามสกุลจริงของผู้ออกใบกำกับ";
-        statusEl.className = "issue-status err";
-        return;
-      }
-    }
-
     const vatMode = document.querySelector('input[name="vatMode"]:checked').value;
     let subtotal, vat, grand, subtotalLabel;
 
@@ -454,6 +444,17 @@
       statusEl.textContent = "กรุณาใส่รายการอย่างน้อย 1 รายการ";
       statusEl.className = "issue-status err";
       return;
+    }
+
+    let ptFirst = "", ptLast = "";
+    if (PARTTIME) {
+      ptFirst = document.getElementById("ptFirst").value.trim();
+      ptLast = document.getElementById("ptLast").value.trim();
+      if (ptFirst.length < 2 || ptLast.length < 2) {
+        statusEl.textContent = "พนักงาน part-time: กรุณากรอกชื่อและนามสกุลจริงของผู้ออกใบกำกับ";
+        statusEl.className = "issue-status err";
+        return;
+      }
     }
 
     const vatMode = document.querySelector('input[name="vatMode"]:checked').value;

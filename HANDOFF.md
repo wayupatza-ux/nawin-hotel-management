@@ -113,6 +113,10 @@
   3. เทียบ KPI กับ query DB สำหรับช่วงวันที่เดียวกัน
   4. ทดสอบ staff/manager เห็นเฉพาะสาขาตน และ CEO เห็นทุกสาขา
 
+### รีวิวงานของ Codex (Phase 4/5 + Google Apps Script hosting) — แก้ไขแล้ว
+- 🔒 **แก้แล้ว:** `google-apps-script/Code.gs` เดิมตั้ง `X-Frame-Options: ALLOWALL` ให้ทุก route รวมหน้า `dashboard` ของพนักงานด้วย เสี่ยง clickjacking (ฝังในเว็บอื่นหลอกพนักงานกดปุ่ม) ตอนนี้แก้ให้ ALLOWALL เฉพาะ route `guest`/`guest-booking`/`guest-bookings` (ที่ LINE LIFF ต้องใช้จริง) ส่วน `dashboard` ใช้ค่า default ของ Apps Script ที่บล็อกการฝังข้ามโดเมน
+- ⏳ **รอบอสตองทำเอง:** Security advisor เจอ `auth_leaked_password_protection` ปิดอยู่ — เป็นการตั้งค่าระดับ Supabase Auth platform ไม่มีเครื่องมือ SQL/MCP ตัวไหนแก้ให้ได้ (ต้องใช้ Management API token หรือกดใน Dashboard เท่านั้น) และ **ใช้ได้เฉพาะแพ็กเกจ Pro ขึ้นไป** — เข้า Dashboard > Authentication > Sign In / Providers > Email > เปิด "Leaked password protection"
+
 ### สิ่งที่บอสตองต้องทำก่อน Phase 3 ทำงานได้เต็มรูปแบบ
 1. ✅ สร้าง **LINE Login channel** ชื่อ `Nawin Hotel` ใน provider `Bosstong` แล้ว
 2. ⏳ เข้า LINE Developers Console ต่อ แล้ว acknowledge LINE User Data Policy (ต้องให้เจ้าของบัญชีกดเอง) จากนั้นเปิด channel `Nawin Hotel` → LIFF tab → Add LIFF app

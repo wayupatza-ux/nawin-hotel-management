@@ -65,3 +65,6 @@ hf-projects/
 *.mp4
 *.MOV
 *.mov
+
+# Local Netlify folder
+.netlify
