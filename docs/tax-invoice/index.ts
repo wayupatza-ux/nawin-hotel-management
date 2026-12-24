@@ -10,6 +10,12 @@
 // the running series — donmueang -> NV-YYYY-nnn, pattaya -> NP-YYYY-nnn — and
 // is stored on the invoice row. The page picks the seller header from the
 // same property (via public-hotel-checkin ?action=me).
+//
+// 2026-12-24: part-time staff. The Pattaya shared part-time link token (Vault
+// `nawin_pattaya_parttime_token`, same one used by the shift-close page) is
+// accepted too: property = pattaya, issuer must type first + last name on
+// every invoice (issued_by_name, issued_by_parttime = true, no staff id).
+// POST {k, action:"me"} tells the page who the caller is.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -41,7 +47,20 @@ async function resolveStaffByToken(token: string | null) {
     .eq("active", true)
     .maybeSingle();
   if (error || !data) return null;
-  return data;
+  return { ...data, parttime: false };
+}
+
+async function resolveCaller(token: string | null) {
+  const staff = await resolveStaffByToken(token);
+  if (staff) return staff;
+  if (!token) return null;
+  const { data: ok } = await admin.rpc("check_nawin_pattaya_parttime_token", { t: token });
+  if (ok !== true) return null;
+  return { id: null, name: null, role: "parttime", property: "pattaya", parttime: true };
+}
+
+function cleanName(v: unknown): string {
+  return typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, 120) : "";
 }
 
 function todayBangkokStr(): string {
@@ -70,9 +89,21 @@ Deno.serve(async (req: Request) => {
     return jsonRes({ success: false, error: "invalid JSON" }, 400);
   }
 
-  const staff = await resolveStaffByToken(payload.k);
+  const staff = await resolveCaller(payload.k);
   if (!staff) {
     return jsonRes({ success: false, error: "invalid or expired link" }, 401);
+  }
+  if (payload.action === "me") {
+    return jsonRes({ success: true, staff: { name: staff.name, property: staff.property, parttime: staff.parttime } }, 200);
+  }
+  let issuerName = staff.name as string | null;
+  if (staff.parttime) {
+    const first = cleanName(payload.issuer_first_name);
+    const last = cleanName(payload.issuer_last_name);
+    if (first.length < 2 || last.length < 2) {
+      return jsonRes({ success: false, error: "กรุณากรอกชื่อและนามสกุลจริงของผู้ออกใบกำกับ" }, 400);
+    }
+    issuerName = `${first} ${last}`;
   }
   const property = staff.property || "donmueang";
   const prefix = SERIES[property];
@@ -148,9 +179,10 @@ Deno.serve(async (req: Request) => {
       vat_amount: vatAmount,
       grand_total: grandTotal,
       issued_by_staff_id: staff.id,
-      issued_by_name: staff.name,
+      issued_by_name: issuerName,
+      issued_by_parttime: staff.parttime,
     })
-    .select("invoice_no, issue_date, subtotal, vat_amount, grand_total, property")
+    .select("invoice_no, issue_date, subtotal, vat_amount, grand_total, property, issued_by_name")
     .single();
 
   if (insErr || !row) {

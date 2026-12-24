@@ -232,9 +232,17 @@
           <label>วันที่ออกเอกสาร</label>
           <input type="text" id="docDate" disabled />
         </div>
-        <div class="field">
+        <div class="field" id="issuedByBox">
           <label>ออกโดย (พนักงาน)</label>
           <input type="text" id="issuedBy" disabled />
+        </div>
+        <div class="field" id="ptFirstBox" hidden>
+          <label>ชื่อผู้ออก (พนักงาน part-time) *</label>
+          <input type="text" id="ptFirst" placeholder="ชื่อจริง" autocomplete="off" />
+        </div>
+        <div class="field" id="ptLastBox" hidden>
+          <label>นามสกุลผู้ออก *</label>
+          <input type="text" id="ptLast" placeholder="นามสกุล" autocomplete="off" />
         </div>
 
         <div class="field full">
@@ -313,11 +321,11 @@
   </div>
 
 <script>
-  const ME_URL = "https://hkglavlxhdtoawjfptah.supabase.co/functions/v1/public-hotel-checkin";
   const ISSUE_URL = "https://hkglavlxhdtoawjfptah.supabase.co/functions/v1/public-hotel-tax-invoice";
 
   const thb = new Intl.NumberFormat("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   let issued = false;
+  let PARTTIME = false;
 
   // Seller header per hotel — chosen from the staff member's hotel_staff.property.
   // Invoice numbers: ดอนเมือง NV-YYYY-nnn, พัทยา NP-YYYY-nnn (separate running series).
@@ -378,6 +386,17 @@
       lineTotal += amount;
     });
 
+    let ptFirst = "", ptLast = "";
+    if (PARTTIME) {
+      ptFirst = document.getElementById("ptFirst").value.trim();
+      ptLast = document.getElementById("ptLast").value.trim();
+      if (ptFirst.length < 2 || ptLast.length < 2) {
+        statusEl.textContent = "พนักงาน part-time: กรุณากรอกชื่อและนามสกุลจริงของผู้ออกใบกำกับ";
+        statusEl.className = "issue-status err";
+        return;
+      }
+    }
+
     const vatMode = document.querySelector('input[name="vatMode"]:checked').value;
     let subtotal, vat, grand, subtotalLabel;
 
@@ -407,7 +426,7 @@
 
   function setFormLocked(locked) {
     document.querySelectorAll(
-      "#custName, #custAddress, #custTaxId, #custBranch, table.items input, #vatToggleBox input"
+      "#custName, #custAddress, #custTaxId, #custBranch, #ptFirst, #ptLast, table.items input, #vatToggleBox input"
     ).forEach((el) => (el.disabled = locked));
     document.querySelectorAll("#itemsBody .row-del-btn").forEach((btn) => (btn.disabled = locked));
     document.getElementById("addRowBtn").disabled = locked;
@@ -455,6 +474,8 @@
           customer_branch: document.getElementById("custBranch").value.trim(),
           items,
           vat_mode: vatMode,
+          issuer_first_name: ptFirst,
+          issuer_last_name: ptLast,
         }),
       });
       const data = await res.json();
@@ -466,6 +487,7 @@
       }
 
       issued = true;
+      if (data.issued_by_name) document.getElementById("issuedBy").value = data.issued_by_name;
       document.getElementById("docNoDisplay").textContent = "เลขที่เอกสาร: " + data.invoice_no;
       document.getElementById("docNoDisplay").classList.remove("pending");
       document.getElementById("subtotal").value = thb.format(Number(data.subtotal));
@@ -562,7 +584,11 @@
     }
 
     try {
-      const res = await fetch(`${ME_URL}?action=me&k=${encodeURIComponent(token)}`);
+      const res = await fetch(ISSUE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ k: token, action: "me" }),
+      });
       const data = await res.json();
       if (!data.success) {
         loadingEl.hidden = true;
@@ -571,8 +597,16 @@
         return;
       }
       applyProperty(data.staff.property);
-      document.getElementById("staffBadge").textContent = "พนักงาน: " + data.staff.name;
-      document.getElementById("issuedBy").value = data.staff.name;
+      PARTTIME = !!data.staff.parttime;
+      if (PARTTIME) {
+        document.getElementById("staffBadge").textContent = "พนักงาน part-time (กรอกชื่อ-นามสกุลทุกครั้ง)";
+        document.getElementById("issuedByBox").hidden = true;
+        document.getElementById("ptFirstBox").hidden = false;
+        document.getElementById("ptLastBox").hidden = false;
+      } else {
+        document.getElementById("staffBadge").textContent = "พนักงาน: " + data.staff.name;
+        document.getElementById("issuedBy").value = data.staff.name;
+      }
       document.getElementById("docDate").value = todayThaiLong();
       loadingEl.hidden = true;
       document.getElementById("app").hidden = false;
